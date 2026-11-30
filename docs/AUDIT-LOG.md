@@ -999,3 +999,30 @@ Remote main had advanced (accounts API, Support, shared `site.js` header, promo 
 
 **Route risk:** Low — additive chrome; existing hrefs preserved.
 
+---
+
+### 2026-11-30 — Weekly audit + UX modernization (ux56)
+
+**Routes:** 0 errors / 0 warnings (`python3 scripts/audit_routes.py`).
+**Curriculum:** lint passed (`python3 scripts/curriculum_lint.py`).
+
+**Findings**
+1. Merge hazard confirmed again: weekly UX chrome was absent on `main` after later content merges — restored from `cursor/site-maintenance-and-ui-9235` (ux55 stack: `9ad1700`…`efc6271`).
+2. Maintenance stamp and privacy “Last reviewed” were still **23 November 2026**.
+3. Final November mornings needed a wrap-up tone; December lacked mid/late-month greetings; code samples outside the course viewer had no copy control; Standards/Start Here scroll reset on return; Privacy/Standards lacked go-chords; homepage playground needed a quick jump key.
+
+**Changes**
+- Restored ux55 chrome, then refreshed maintenance stamp to **30 November 2026**; privacy reviewed same day (LICENSE already 2026).
+- **November wrap-up** plus December **Mid / Late / Closing / Year-end** resume greetings; longer-break welcome (“Glad you're back”).
+- Shared **Copy** controls on page code samples (toast + copied state); selection highlight polish.
+- **`p`** jumps to the homepage playground; go-chords **`g p`** Privacy and **`g d`** Standards; shortcuts sheet updated.
+- Standards + Start Here **scroll memory** for the browser tab.
+- Cache `?v=ux56`; PLACEHOLDERS footer refreshed.
+
+**Files touched**
+- `docs/site.js`, `docs/styles.css`, `docs/privacy.html`, `docs/*.html` (cache), `docs/AUDIT-LOG.md`, `PLACEHOLDERS-TO-FILL.md`
+
+**Revert tip:** restore `docs/site.js`, `docs/styles.css`, and listed HTML from the pre-ux56 commit on this branch.
+
+**Route risk:** Low — additive chrome; existing hrefs preserved.
+
