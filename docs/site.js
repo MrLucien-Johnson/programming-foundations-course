@@ -63,7 +63,7 @@
 
   /** Site maintenance stamp — keep year and month current on each audit. */
   const SITE_YEAR = 2026;
-  const SITE_MAINTAINED_LABEL = "23 November 2026";
+  const SITE_MAINTAINED_LABEL = "30 November 2026";
 
   /** Recommended path catalog per persona — used to seed org assignments. */
   const PERSONA_PATHS = {
@@ -1795,9 +1795,19 @@
       const midNovember = month === 10 && dayOfMonth >= 8 && dayOfMonth <= 15;
       const lateNovember = month === 10 && dayOfMonth >= 16 && dayOfMonth <= 22;
       const closingNovember = month === 10 && dayOfMonth >= 23 && dayOfMonth <= 26;
-      const decemberHorizon = month === 10 && dayOfMonth >= 27; // last days of November
+      const decemberHorizon = month === 10 && dayOfMonth >= 27 && dayOfMonth <= 28; // late November
+      const novemberWrap = month === 10 && dayOfMonth >= 29; // final days of November
       const earlyDecember = month === 11 && dayOfMonth <= 7; // first week of December
+      const midDecember = month === 11 && dayOfMonth >= 8 && dayOfMonth <= 15;
+      const lateDecember = month === 11 && dayOfMonth >= 16 && dayOfMonth <= 22;
+      const closingDecember = month === 11 && dayOfMonth >= 23 && dayOfMonth <= 27;
+      const yearEndStretch = month === 11 && dayOfMonth >= 28; // final days of December
+      if (yearEndStretch && hour < 12) return "Year-end stretch";
+      if (closingDecember && hour < 12) return "Closing December strong";
+      if (lateDecember && hour < 12) return "Late-December focus";
+      if (midDecember && hour < 12) return "Mid-December pace";
       if (earlyDecember && hour < 12) return "Fresh December start";
+      if (novemberWrap && hour < 12) return "November wrap-up";
       if (decemberHorizon && hour < 12) return "December on the horizon";
       if (earlyNovember && hour < 12) return "Fresh November start";
       if (midNovember && hour < 12) return "Mid-November focus";
@@ -1823,7 +1833,8 @@
       const delta = Date.now() - (Number(ts) || 0);
       if (!ts || delta < 18 * 60 * 60 * 1000) return `${dayPartGreeting()} — `;
       if (delta < 6 * 24 * 60 * 60 * 1000) return "Welcome back — ";
-      return "Good to see you again — ";
+      if (delta < 14 * 24 * 60 * 60 * 1000) return "Good to see you again — ";
+      return "Glad you're back — ";
     };
 
     if (showQuiz) {
@@ -2462,7 +2473,7 @@
         <ul class="shortcut-sheet__list">
           <li><kbd>?</kbd> <span>Show or hide this help</span></li>
           <li><kbd>/</kbd> <span>Jump to page search or filter</span></li>
-          <li><kbd>g</kbd> then <kbd>h</kbd> / <kbd>c</kbd> / <kbd>s</kbd> / <kbd>a</kbd> / <kbd>t</kbd> / <kbd>e</kbd> / <kbd>r</kbd> <span>Go Home / Courses / Start Here / Account / Tutorials / Help / Resume</span></li>
+          <li><kbd>g</kbd> then <kbd>h</kbd> / <kbd>c</kbd> / <kbd>s</kbd> / <kbd>a</kbd> / <kbd>t</kbd> / <kbd>e</kbd> / <kbd>r</kbd> / <kbd>p</kbd> / <kbd>d</kbd> <span>Go Home / Courses / Start Here / Account / Tutorials / Help / Resume / Privacy / Standards</span></li>
           <li><kbd>g</kbd> then <kbd>g</kbd> <span>Jump to top of page</span></li>
           <li><kbd>[</kbd> / <kbd>]</kbd> <span>Previous / next lesson</span></li>
           <li><kbd>n</kbd> <span>Open the “Up next” module</span></li>
@@ -2474,6 +2485,7 @@
           <li><kbd>l</kbd> <span>Jump to lesson content</span></li>
           <li><kbd>m</kbd> <span>Jump to module list</span></li>
           <li><kbd>q</kbd> <span>Jump to quiz</span></li>
+          <li><kbd>p</kbd> <span>Jump to playground (home)</span></li>
           <li><kbd>y</kbd> <span>Copy page link</span></li>
           <li><kbd>,</kbd> / <kbd>.</kbd> <span>Previous / next lesson section</span></li>
           <li><kbd>u</kbd> <span>Next unanswered quiz question</span></li>
@@ -3028,10 +3040,11 @@
     );
   };
 
-  /** Remember Courses page scroll so returning to the hub feels continuous. */
-  const mountCoursesScrollMemory = () => {
-    if (!document.getElementById("course-tile-filter")) return;
-    const storageKey = "pf-courses-scroll";
+  /** Remember vertical scroll for a page so returning feels continuous. */
+  const mountedScrollMemories = new Set();
+  const mountPageScrollMemory = (storageKey, { minY = 160, maxAgeMs = 45 * 60 * 1000 } = {}) => {
+    if (!storageKey || mountedScrollMemories.has(storageKey)) return;
+    mountedScrollMemories.add(storageKey);
     let restored = false;
     const save = () => {
       try {
@@ -3061,8 +3074,8 @@
       } catch {
         saved = null;
       }
-      if (!saved || typeof saved.y !== "number" || saved.y < 160) return;
-      if (Date.now() - (saved.ts || 0) > 45 * 60 * 1000) return;
+      if (!saved || typeof saved.y !== "number" || saved.y < minY) return;
+      if (Date.now() - (saved.ts || 0) > maxAgeMs) return;
       restored = true;
       window.requestAnimationFrame(() => {
         window.scrollTo({ top: saved.y, behavior: prefersReducedMotion() ? "auto" : "smooth" });
@@ -3070,6 +3083,97 @@
     };
     window.setTimeout(tryRestore, 120);
     window.setTimeout(tryRestore, 500);
+  };
+
+  /** Remember Courses page scroll so returning to the hub feels continuous. */
+  const mountCoursesScrollMemory = () => {
+    if (!document.getElementById("course-tile-filter")) return;
+    mountPageScrollMemory("pf-courses-scroll");
+  };
+
+  /** Remember Standards map scroll for long tables. */
+  const mountStandardsScrollMemory = () => {
+    if (!document.querySelector(".standards-table, .standards-chips")) return;
+    mountPageScrollMemory("pf-standards-scroll", { minY: 120 });
+  };
+
+  /** Remember Start Here scroll across the guided steps. */
+  const mountStartHereScrollMemory = () => {
+    if (!document.querySelector(".page-start, #step-open-online, [id^='step-']")) return;
+    const path = (window.location.pathname || "").toLowerCase();
+    if (!path.endsWith("start-here.html")) return;
+    mountPageScrollMemory("pf-start-here-scroll", { minY: 140 });
+  };
+
+  /** Copy buttons on shared code samples (Help, Start Here, etc.). Course viewer owns lesson blocks. */
+  const enhanceSharedCodeBlocks = () => {
+    const path = (window.location.pathname || "").toLowerCase();
+    if (path.endsWith("course-viewer.html")) return;
+    const main = document.getElementById("main");
+    if (!main) return;
+    const roots = [main];
+
+    roots.forEach((root) => {
+      root.querySelectorAll("pre").forEach((pre) => {
+        if (pre.closest(".code-block") || pre.closest(".playground")) return;
+        if (!String(pre.textContent || "").trim()) return;
+        const wrapper = document.createElement("div");
+        wrapper.className = "code-block";
+        const toolbar = document.createElement("div");
+        toolbar.className = "code-toolbar";
+        const copyButton = document.createElement("button");
+        copyButton.type = "button";
+        copyButton.className = "code-button";
+        copyButton.textContent = "Copy";
+        copyButton.setAttribute("aria-label", "Copy code sample");
+        copyButton.addEventListener("click", async () => {
+          const text = pre.innerText || pre.textContent || "";
+          try {
+            await navigator.clipboard.writeText(text);
+            copyButton.textContent = "Copied!";
+            copyButton.classList.add("is-copied");
+            showToast("Code copied", { tone: "success" });
+            window.setTimeout(() => {
+              copyButton.textContent = "Copy";
+              copyButton.classList.remove("is-copied");
+            }, 1600);
+          } catch {
+            copyButton.textContent = "Copy failed";
+            window.setTimeout(() => {
+              copyButton.textContent = "Copy";
+            }, 1600);
+          }
+        });
+        toolbar.appendChild(copyButton);
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(toolbar);
+        wrapper.appendChild(pre);
+      });
+    });
+  };
+
+  /** Press “p” on the homepage to jump to the mini playground. */
+  const wirePlaygroundHotkey = () => {
+    const playground = document.getElementById("playground");
+    if (!playground || document.documentElement.dataset.pfPlayKey === "1") return;
+    document.documentElement.dataset.pfPlayKey = "1";
+    document.addEventListener("keydown", (event) => {
+      if (event.key.toLowerCase() !== "p") return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isTypingTarget(event.target)) return;
+      if (document.documentElement.classList.contains("pf-go-armed")) return;
+      event.preventDefault();
+      playground.scrollIntoView({
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+        block: "center",
+      });
+      playground.classList.add("is-flash");
+      window.setTimeout(() => playground.classList.remove("is-flash"), 900);
+      const editor = document.getElementById("playground-code");
+      if (editor && typeof editor.focus === "function") {
+        window.setTimeout(() => editor.focus({ preventScroll: true }), 280);
+      }
+    });
   };
 
   /** Soft fade before leaving for internal HTML navigations. */
@@ -3880,6 +3984,8 @@
       a: "account.html",
       t: "tutorials.html",
       e: "help.html",
+      p: "privacy.html",
+      d: "standards.html",
     };
     const resumeHref = () => {
       const last = getLastLesson();
@@ -4281,11 +4387,14 @@
     run("quizReviewJump", wireQuizReviewJump);
     run("shortcutsWhisper", mountShortcutsWhisper);
     run("coursesScroll", mountCoursesScrollMemory);
+    run("standardsScroll", mountStandardsScrollMemory);
+    run("startHereScroll", mountStartHereScrollMemory);
     run("quizScroll", mountQuizScrollMemory);
     run("helpFilterPersist", wireHelpFilterPersist);
     run("navFade", enhanceNavTransitions);
     run("prefetch", enhanceInternalPrefetch);
     run("copyLink", mountCopyLinkButton);
+    run("codeCopy", enhanceSharedCodeBlocks);
     run("focusMode", mountLessonFocusMode);
     run("scrollMemory", mountLessonScrollMemory);
     run("lessonNavKeys", wireLessonNavKeys);
@@ -4295,6 +4404,7 @@
     run("celebrate", wireCompletionCelebrate);
     run("pathCelebrate", wirePathCompleteCelebrate);
     run("playgroundFeel", wirePlaygroundFeel);
+    run("playgroundKey", wirePlaygroundHotkey);
     run("matcherFeel", wireMatcherFeel);
     run("quizStrip", mountQuizProgressStrip);
     run("goChords", wireGoChords);
@@ -4318,6 +4428,7 @@
       run("hubRail:deferred", refreshCourseHubRails);
       run("externalLinks:deferred", enhanceExternalLinks);
       run("copyLink:deferred", mountCopyLinkButton);
+      run("codeCopy:deferred", enhanceSharedCodeBlocks);
       run("focusMode:deferred", mountLessonFocusMode);
       run("courseSort:deferred", wireCourseProgressSort);
       run("celebrate:deferred", wireCompletionCelebrate);
@@ -4415,6 +4526,11 @@
     wireQuizReviewJump,
     mountShortcutsWhisper,
     mountCoursesScrollMemory,
+    mountStandardsScrollMemory,
+    mountStartHereScrollMemory,
+    mountPageScrollMemory,
+    enhanceSharedCodeBlocks,
+    wirePlaygroundHotkey,
     mountQuizScrollMemory,
     wireHelpFilterPersist,
     enhanceNavTransitions,
