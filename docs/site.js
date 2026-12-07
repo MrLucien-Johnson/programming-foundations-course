@@ -63,7 +63,7 @@
 
   /** Site maintenance stamp — keep year and month current on each audit. */
   const SITE_YEAR = 2026;
-  const SITE_MAINTAINED_LABEL = "30 November 2026";
+  const SITE_MAINTAINED_LABEL = "7 December 2026";
 
   /** Recommended path catalog per persona — used to seed org assignments. */
   const PERSONA_PATHS = {
@@ -1802,11 +1802,15 @@
       const lateDecember = month === 11 && dayOfMonth >= 16 && dayOfMonth <= 22;
       const closingDecember = month === 11 && dayOfMonth >= 23 && dayOfMonth <= 27;
       const yearEndStretch = month === 11 && dayOfMonth >= 28; // final days of December
+      const januaryHorizon = month === 11 && dayOfMonth >= 29; // final December days toward January
       if (yearEndStretch && hour < 12) return "Year-end stretch";
+      if (januaryHorizon && hour >= 12 && hour < 17) return "January on the horizon";
       if (closingDecember && hour < 12) return "Closing December strong";
       if (lateDecember && hour < 12) return "Late-December focus";
       if (midDecember && hour < 12) return "Mid-December pace";
       if (earlyDecember && hour < 12) return "Fresh December start";
+      if (earlyDecember && hour >= 12 && hour < 17) return "December afternoon focus";
+      if (earlyDecember && hour >= 17) return "December evening settle";
       if (novemberWrap && hour < 12) return "November wrap-up";
       if (decemberHorizon && hour < 12) return "December on the horizon";
       if (earlyNovember && hour < 12) return "Fresh November start";
@@ -1822,6 +1826,7 @@
       if (month === 10 && hour < 12) return "Steady November pace"; // November
       if (month === 9 && hour < 12) return "Crisp autumn focus"; // October
       if (weekday === 1 && hour < 12) return "Fresh week ahead";
+      if (weekday === 1 && hour >= 12 && hour < 17) return "Week underway";
       if ((weekday === 0 || weekday === 6) && hour < 12) return "Easy weekend morning";
       if ((weekday === 0 || weekday === 6) && hour < 17) return "Weekend pace";
       if (hour < 12) return "Good morning";
@@ -2473,7 +2478,7 @@
         <ul class="shortcut-sheet__list">
           <li><kbd>?</kbd> <span>Show or hide this help</span></li>
           <li><kbd>/</kbd> <span>Jump to page search or filter</span></li>
-          <li><kbd>g</kbd> then <kbd>h</kbd> / <kbd>c</kbd> / <kbd>s</kbd> / <kbd>a</kbd> / <kbd>t</kbd> / <kbd>e</kbd> / <kbd>r</kbd> / <kbd>p</kbd> / <kbd>d</kbd> <span>Go Home / Courses / Start Here / Account / Tutorials / Help / Resume / Privacy / Standards</span></li>
+          <li><kbd>g</kbd> then <kbd>h</kbd> / <kbd>c</kbd> / <kbd>s</kbd> / <kbd>a</kbd> / <kbd>t</kbd> / <kbd>e</kbd> / <kbd>r</kbd> / <kbd>p</kbd> / <kbd>d</kbd> / <kbd>z</kbd> / <kbd>v</kbd> <span>Go Home / Courses / Start Here / Account / Tutorials / Help / Resume / Privacy / Standards / Certificate / Verify</span></li>
           <li><kbd>g</kbd> then <kbd>g</kbd> <span>Jump to top of page</span></li>
           <li><kbd>[</kbd> / <kbd>]</kbd> <span>Previous / next lesson</span></li>
           <li><kbd>n</kbd> <span>Open the “Up next” module</span></li>
@@ -2647,8 +2652,16 @@
         if (meta) meta.insertAdjacentElement("afterend", nav);
         else title.insertAdjacentElement("afterend", nav);
       }
-      const wasCollapsed = nav.classList.contains("is-collapsed");
       const canCollapse = items.length > 6;
+      let preferCollapsed = nav.classList.contains("is-collapsed");
+      try {
+        const savedCollapse = sessionStorage.getItem("pf-outline-collapsed");
+        if (savedCollapse === "1") preferCollapsed = true;
+        if (savedCollapse === "0") preferCollapsed = false;
+      } catch {
+        /* ignore */
+      }
+      const wasCollapsed = canCollapse && preferCollapsed;
       const passedCount = Number(nav.dataset.pfPassed || 0);
       const reached = Math.min(Math.max(passedCount, 0), items.length);
       const meterPct = items.length ? Math.round((reached / items.length) * 100) : 0;
@@ -2680,12 +2693,20 @@
         </ol>`;
       if (canCollapse && wasCollapsed) nav.classList.add("is-collapsed");
       else nav.classList.remove("is-collapsed");
+      const persistCollapse = (collapsed) => {
+        try {
+          sessionStorage.setItem("pf-outline-collapsed", collapsed ? "1" : "0");
+        } catch {
+          /* ignore */
+        }
+      };
       const toggle = nav.querySelector(".lesson-outline__toggle");
       if (toggle) {
         toggle.addEventListener("click", () => {
           const collapsed = nav.classList.toggle("is-collapsed");
           toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
           toggle.textContent = collapsed ? "Show all" : "Show less";
+          persistCollapse(collapsed);
         });
       }
       // On narrow viewports, collapse after jumping to a section so the lesson stays in view.
@@ -2694,6 +2715,7 @@
           if (window.matchMedia("(max-width: 720px)").matches && canCollapse) {
             window.setTimeout(() => {
               nav.classList.add("is-collapsed");
+              persistCollapse(true);
               const t = nav.querySelector(".lesson-outline__toggle");
               if (t) {
                 t.setAttribute("aria-expanded", "false");
@@ -2775,6 +2797,11 @@
         if (toggle) {
           toggle.setAttribute("aria-expanded", "true");
           toggle.textContent = "Show less";
+        }
+        try {
+          sessionStorage.setItem("pf-outline-collapsed", "0");
+        } catch {
+          /* ignore */
         }
       }
       nav.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
@@ -3103,6 +3130,41 @@
     const path = (window.location.pathname || "").toLowerCase();
     if (!path.endsWith("start-here.html")) return;
     mountPageScrollMemory("pf-start-here-scroll", { minY: 140 });
+  };
+
+  /** Remember Help FAQ scroll when hopping in and out. */
+  const mountHelpScrollMemory = () => {
+    const path = (window.location.pathname || "").toLowerCase();
+    if (!path.endsWith("help.html")) return;
+    mountPageScrollMemory("pf-help-scroll", { minY: 140 });
+  };
+
+  /** Remember Tutorials list scroll. */
+  const mountTutorialsScrollMemory = () => {
+    const path = (window.location.pathname || "").toLowerCase();
+    if (!path.endsWith("tutorials.html")) return;
+    mountPageScrollMemory("pf-tutorials-scroll", { minY: 140 });
+  };
+
+  /** Remember Certificate page scroll for long claim checklists. */
+  const mountCertificateScrollMemory = () => {
+    const path = (window.location.pathname || "").toLowerCase();
+    if (!path.endsWith("certificate.html")) return;
+    mountPageScrollMemory("pf-certificate-scroll", { minY: 120 });
+  };
+
+  /** Remember Account settings scroll. */
+  const mountAccountScrollMemory = () => {
+    const path = (window.location.pathname || "").toLowerCase();
+    if (!path.endsWith("account.html")) return;
+    mountPageScrollMemory("pf-account-scroll", { minY: 120 });
+  };
+
+  /** Remember Support page scroll. */
+  const mountSupportScrollMemory = () => {
+    const path = (window.location.pathname || "").toLowerCase();
+    if (!path.endsWith("support.html")) return;
+    mountPageScrollMemory("pf-support-scroll", { minY: 120 });
   };
 
   /** Copy buttons on shared code samples (Help, Start Here, etc.). Course viewer owns lesson blocks. */
@@ -3986,6 +4048,8 @@
       e: "help.html",
       p: "privacy.html",
       d: "standards.html",
+      z: "certificate.html",
+      v: "verify.html",
     };
     const resumeHref = () => {
       const last = getLastLesson();
@@ -4389,6 +4453,11 @@
     run("coursesScroll", mountCoursesScrollMemory);
     run("standardsScroll", mountStandardsScrollMemory);
     run("startHereScroll", mountStartHereScrollMemory);
+    run("helpScroll", mountHelpScrollMemory);
+    run("tutorialsScroll", mountTutorialsScrollMemory);
+    run("certificateScroll", mountCertificateScrollMemory);
+    run("accountScroll", mountAccountScrollMemory);
+    run("supportScroll", mountSupportScrollMemory);
     run("quizScroll", mountQuizScrollMemory);
     run("helpFilterPersist", wireHelpFilterPersist);
     run("navFade", enhanceNavTransitions);
@@ -4528,6 +4597,11 @@
     mountCoursesScrollMemory,
     mountStandardsScrollMemory,
     mountStartHereScrollMemory,
+    mountHelpScrollMemory,
+    mountTutorialsScrollMemory,
+    mountCertificateScrollMemory,
+    mountAccountScrollMemory,
+    mountSupportScrollMemory,
     mountPageScrollMemory,
     enhanceSharedCodeBlocks,
     wirePlaygroundHotkey,

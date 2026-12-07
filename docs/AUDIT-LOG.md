@@ -1026,3 +1026,29 @@ Remote main had advanced (accounts API, Support, shared `site.js` header, promo 
 
 **Route risk:** Low — additive chrome; existing hrefs preserved.
 
+---
+
+### 2026-12-07 — Weekly audit + UX modernization (ux57)
+
+**Routes:** 0 errors / 0 warnings (`python3 scripts/audit_routes.py`).
+**Curriculum:** lint passed (`python3 scripts/curriculum_lint.py`).
+
+**Findings**
+1. Merge hazard confirmed again: weekly UX chrome was absent on `main` after later content merges — restored from `cursor/site-maintenance-and-ui-ux-1130` (ux56 stack through `58a82b1`).
+2. Maintenance stamp and privacy “Last reviewed” were still **30 November 2026**; learner markdown footers still said November 2026.
+3. Early-December afternoons/evenings and Monday mid-day lacked seasonal resume tone; Help/Tutorials/Certificate/Account/Support scrolled back to the top on return; outline collapse preference reset after hydrate; Certificate/Verify lacked go-chords; course tiles needed a clearer press/hover feel.
+
+**Changes**
+- Restored ux56 chrome, then refreshed maintenance stamp to **7 December 2026**; privacy reviewed same day (LICENSE already 2026).
+- Early-December **afternoon/evening** greetings, Monday **Week underway**, and late-December **January on the horizon**; outline collapse preference persists in the tab; go-chords **`g z`** Certificate and **`g v`** Verify.
+- Scroll memory for Help, Tutorials, Certificate, Account, and Support; course-tile hover/press polish; go-armed hint lists `p d z v`.
+- Language/progress **`.pill`** text uses paper-lift on ink for clearer contrast on lesson heroes.
+- Cache `?v=ux57`; PLACEHOLDERS + root markdown footers → December 2026.
+
+**Files touched**
+- `docs/site.js`, `docs/styles.css`, `docs/privacy.html`, `docs/*.html` (cache), `docs/AUDIT-LOG.md`, `PLACEHOLDERS-TO-FILL.md`, `README.md`, `START-HERE.md`, `HOW-TO-USE.md`, `COURSE-LINKS.md`
+
+**Revert tip:** restore `docs/site.js`, `docs/styles.css`, and listed HTML from the pre-ux57 commit on this branch.
+
+**Route risk:** Low — additive chrome; existing hrefs preserved.
+

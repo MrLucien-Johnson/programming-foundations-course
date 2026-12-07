@@ -1394,7 +1394,7 @@ label .field-input {
   border-radius: 999px;
   font-size: 0.82rem;
   background: var(--ink);
-  color: var(--gold-light);
+  color: var(--paper-lift);
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -3333,6 +3333,13 @@ a.btn.is-disabled {
 .feature-card:hover,
 .help-card:hover {
   transform: translateY(-3px);
+  box-shadow: 0 10px 28px rgba(14, 17, 22, 0.12);
+}
+
+.course-tile:active,
+.feature-card:active,
+.help-card:active {
+  transform: translateY(-1px);
 }
 
 .course-tile-progress {
@@ -4100,7 +4107,7 @@ html.pf-ready body {
 }
 
 html.pf-go-armed body::after {
-  content: "g · h c s a t e r";
+  content: "g · h c s a t e r p d z v";
   position: fixed;
   bottom: 18px;
   left: 18px;
@@ -4335,6 +4342,11 @@ html.pf-go-armed .study-session-chip {
   list-style: none;
   display: grid;
   gap: 4px;
+  transition: opacity 0.2s ease;
+}
+
+.lesson-outline.is-collapsed .lesson-outline__list {
+  opacity: 0.96;
 }
 
 .lesson-outline__item a {
