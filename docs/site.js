@@ -63,7 +63,7 @@
 
   /** Site maintenance stamp — keep year and month current on each audit. */
   const SITE_YEAR = 2026;
-  const SITE_MAINTAINED_LABEL = "7 December 2026";
+  const SITE_MAINTAINED_LABEL = "14 December 2026";
 
   /** Recommended path catalog per persona — used to seed org assignments. */
   const PERSONA_PATHS = {
@@ -1807,7 +1807,10 @@
       if (januaryHorizon && hour >= 12 && hour < 17) return "January on the horizon";
       if (closingDecember && hour < 12) return "Closing December strong";
       if (lateDecember && hour < 12) return "Late-December focus";
+      if (midDecember && weekday === 1 && hour < 12) return "Mid-December Monday";
       if (midDecember && hour < 12) return "Mid-December pace";
+      if (midDecember && hour >= 12 && hour < 17) return "Mid-December afternoon focus";
+      if (midDecember && hour >= 17) return "Mid-December evening settle";
       if (earlyDecember && hour < 12) return "Fresh December start";
       if (earlyDecember && hour >= 12 && hour < 17) return "December afternoon focus";
       if (earlyDecember && hour >= 17) return "December evening settle";
@@ -2142,6 +2145,29 @@
       if (onLesson) {
         const base = document.documentElement.dataset.pfTitleBase || document.title;
         document.title = rounded >= 4 ? `(${rounded}%) ${base}` : base;
+        if (rounded >= 98 && !document.documentElement.dataset.pfReadCompleteToast) {
+          document.documentElement.dataset.pfReadCompleteToast = "1";
+          const lessonKey = (() => {
+            try {
+              return new URLSearchParams(window.location.search).get("path") || "lesson";
+            } catch {
+              return "lesson";
+            }
+          })();
+          const storageKey = `pf-read-complete:${lessonKey}`;
+          let already = false;
+          try {
+            already = sessionStorage.getItem(storageKey) === "1";
+            if (!already) sessionStorage.setItem(storageKey, "1");
+          } catch {
+            /* private mode — still toast once per page load via dataset */
+          }
+          if (!already) {
+            showToast("Lesson bottom reached — mark complete when you're ready", {
+              tone: "success",
+            });
+          }
+        }
       }
     };
     update();
@@ -2478,7 +2504,7 @@
         <ul class="shortcut-sheet__list">
           <li><kbd>?</kbd> <span>Show or hide this help</span></li>
           <li><kbd>/</kbd> <span>Jump to page search or filter</span></li>
-          <li><kbd>g</kbd> then <kbd>h</kbd> / <kbd>c</kbd> / <kbd>s</kbd> / <kbd>a</kbd> / <kbd>t</kbd> / <kbd>e</kbd> / <kbd>r</kbd> / <kbd>p</kbd> / <kbd>d</kbd> / <kbd>z</kbd> / <kbd>v</kbd> <span>Go Home / Courses / Start Here / Account / Tutorials / Help / Resume / Privacy / Standards / Certificate / Verify</span></li>
+          <li><kbd>g</kbd> then <kbd>h</kbd> / <kbd>c</kbd> / <kbd>s</kbd> / <kbd>a</kbd> / <kbd>t</kbd> / <kbd>e</kbd> / <kbd>r</kbd> / <kbd>p</kbd> / <kbd>d</kbd> / <kbd>z</kbd> / <kbd>v</kbd> / <kbd>u</kbd> <span>Go Home / Courses / Start Here / Account / Tutorials / Help / Resume / Privacy / Standards / Certificate / Verify / Support</span></li>
           <li><kbd>g</kbd> then <kbd>g</kbd> <span>Jump to top of page</span></li>
           <li><kbd>[</kbd> / <kbd>]</kbd> <span>Previous / next lesson</span></li>
           <li><kbd>n</kbd> <span>Open the “Up next” module</span></li>
@@ -2491,6 +2517,7 @@
           <li><kbd>m</kbd> <span>Jump to module list</span></li>
           <li><kbd>q</kbd> <span>Jump to quiz</span></li>
           <li><kbd>p</kbd> <span>Jump to playground (home)</span></li>
+          <li><kbd>w</kbd> <span>Jump to resume banner</span></li>
           <li><kbd>y</kbd> <span>Copy page link</span></li>
           <li><kbd>,</kbd> / <kbd>.</kbd> <span>Previous / next lesson section</span></li>
           <li><kbd>u</kbd> <span>Next unanswered quiz question</span></li>
@@ -3167,6 +3194,76 @@
     mountPageScrollMemory("pf-support-scroll", { minY: 120 });
   };
 
+  /** Remember Privacy policy scroll. */
+  const mountPrivacyScrollMemory = () => {
+    const path = (window.location.pathname || "").toLowerCase();
+    if (!path.endsWith("privacy.html")) return;
+    mountPageScrollMemory("pf-privacy-scroll", { minY: 120 });
+  };
+
+  /** Remember Verify certificate scroll. */
+  const mountVerifyScrollMemory = () => {
+    const path = (window.location.pathname || "").toLowerCase();
+    if (!path.endsWith("verify.html")) return;
+    mountPageScrollMemory("pf-verify-scroll", { minY: 100 });
+  };
+
+  /** Remember Teams / orgs scroll. */
+  const mountTeamsScrollMemory = () => {
+    const path = (window.location.pathname || "").toLowerCase();
+    if (!path.endsWith("teams.html")) return;
+    mountPageScrollMemory("pf-teams-scroll", { minY: 120 });
+  };
+
+  /** Remember Promo page scroll. */
+  const mountPromoScrollMemory = () => {
+    const path = (window.location.pathname || "").toLowerCase();
+    if (!path.endsWith("promo.html")) return;
+    mountPageScrollMemory("pf-promo-scroll", { minY: 120 });
+  };
+
+  /** Press “w” to jump to the resume banner (where you left off). */
+  const wireResumeHotkey = () => {
+    if (document.documentElement.dataset.pfResumeKey === "1") return;
+    document.documentElement.dataset.pfResumeKey = "1";
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "w" && event.key !== "W") return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isTypingTarget(event.target)) return;
+      if (document.documentElement.classList.contains("pf-go-armed")) return;
+      const host = document.getElementById("pf-resume-host");
+      const banner = host?.querySelector(".resume-banner");
+      const sticky = document.getElementById("pf-sticky-resume");
+      const bannerReady = Boolean(banner && host && !host.hidden);
+      const stickyReady = Boolean(sticky && !sticky.hidden);
+      if (!bannerReady && !stickyReady) return;
+      event.preventDefault();
+      const reduce = prefersReducedMotion();
+      let target = banner;
+      if (bannerReady) {
+        const rect = banner.getBoundingClientRect();
+        const outOfView = rect.bottom < 8 || rect.top > window.innerHeight - 8;
+        if (outOfView && stickyReady) {
+          target = sticky;
+        } else if (outOfView) {
+          banner.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+          target = banner;
+        }
+      } else {
+        target = sticky;
+      }
+      if (!target) return;
+      target.classList.add("is-flash");
+      window.setTimeout(() => target.classList.remove("is-flash"), 900);
+      const focusable =
+        target.querySelector?.(".btn-primary, a") ||
+        (target.matches?.("a") ? target : null);
+      if (focusable && typeof focusable.focus === "function") {
+        window.setTimeout(() => focusable.focus({ preventScroll: true }), 120);
+      }
+    });
+  };
+
   /** Copy buttons on shared code samples (Help, Start Here, etc.). Course viewer owns lesson blocks. */
   const enhanceSharedCodeBlocks = () => {
     const path = (window.location.pathname || "").toLowerCase();
@@ -3326,6 +3423,7 @@
       if (event.key !== "u" && event.key !== "U") return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (isTypingTarget(event.target)) return;
+      if (document.documentElement.classList.contains("pf-go-armed")) return;
       const questions = Array.from(document.querySelectorAll(".quiz-question"));
       if (!questions.length) return;
       const unanswered = questions.find((q) => !q.querySelector("input[type='radio']:checked"));
@@ -4050,6 +4148,7 @@
       d: "standards.html",
       z: "certificate.html",
       v: "verify.html",
+      u: "support.html",
     };
     const resumeHref = () => {
       const last = getLastLesson();
@@ -4458,6 +4557,11 @@
     run("certificateScroll", mountCertificateScrollMemory);
     run("accountScroll", mountAccountScrollMemory);
     run("supportScroll", mountSupportScrollMemory);
+    run("privacyScroll", mountPrivacyScrollMemory);
+    run("verifyScroll", mountVerifyScrollMemory);
+    run("teamsScroll", mountTeamsScrollMemory);
+    run("promoScroll", mountPromoScrollMemory);
+    run("resumeKey", wireResumeHotkey);
     run("quizScroll", mountQuizScrollMemory);
     run("helpFilterPersist", wireHelpFilterPersist);
     run("navFade", enhanceNavTransitions);
@@ -4602,6 +4706,11 @@
     mountCertificateScrollMemory,
     mountAccountScrollMemory,
     mountSupportScrollMemory,
+    mountPrivacyScrollMemory,
+    mountVerifyScrollMemory,
+    mountTeamsScrollMemory,
+    mountPromoScrollMemory,
+    wireResumeHotkey,
     mountPageScrollMemory,
     enhanceSharedCodeBlocks,
     wirePlaygroundHotkey,

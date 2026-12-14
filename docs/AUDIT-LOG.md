@@ -1052,3 +1052,29 @@ Remote main had advanced (accounts API, Support, shared `site.js` header, promo 
 
 **Route risk:** Low — additive chrome; existing hrefs preserved.
 
+---
+
+### 2026-12-14 — Weekly audit + UX modernization (ux58)
+
+**Routes:** 0 errors / 0 warnings (`python3 scripts/audit_routes.py`).
+**Curriculum:** lint passed (`python3 scripts/curriculum_lint.py`).
+
+**Findings**
+1. Merge hazard confirmed again: weekly UX chrome was absent on `main` after later content merges — restored from `cursor/site-maintenance-and-ui-ux-1207` (ux57 tip `40cc2ed`).
+2. Maintenance stamp and privacy “Last reviewed” were still **7 December 2026**.
+3. Mid-December afternoons/evenings and Mondays lacked seasonal resume tone; Privacy/Verify/Teams/Promo scrolled to the top on return; Support lacked a go-chord; resume banner needed a quick jump key; lesson end had no soft completion cue; course-viewer injected footers sat flush to the viewport edge.
+
+**Changes**
+- Restored ux57 chrome, then refreshed maintenance stamp to **14 December 2026**; privacy reviewed same day (LICENSE already 2026).
+- Mid-December **Monday / afternoon / evening** resume greetings; go-chord **`g u`** Support; **`w`** jumps to the resume banner/sticky chip with flash.
+- Scroll memory for Privacy, Verify, Teams, and Promo; lesson reading **bottom-reached** toast (once per lesson per tab).
+- Align injected `main.container + .footer` into the reading lane.
+- Cache `?v=ux58`.
+
+**Files touched**
+- `docs/site.js`, `docs/styles.css`, `docs/privacy.html`, `docs/*.html` (cache), `docs/AUDIT-LOG.md`
+
+**Revert tip:** restore `docs/site.js`, `docs/styles.css`, and listed HTML from the pre-ux58 commit on this branch.
+
+**Route risk:** Low — additive chrome; existing hrefs preserved.
+

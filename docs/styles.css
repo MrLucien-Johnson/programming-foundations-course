@@ -2038,6 +2038,17 @@ button.path-node {
   color: var(--gray);
 }
 
+/* Injected footers sit after main.container — keep them in the reading lane. */
+main.container + .footer {
+  max-width: 980px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 20px;
+  padding-right: 20px;
+  box-sizing: border-box;
+  width: 100%;
+}
+
 .footer-links {
   margin: 0.35rem 0 0;
   line-height: 1.5;
@@ -4107,7 +4118,7 @@ html.pf-ready body {
 }
 
 html.pf-go-armed body::after {
-  content: "g · h c s a t e r p d z v";
+  content: "g · h c s a t e r p d z v u";
   position: fixed;
   bottom: 18px;
   left: 18px;
@@ -4443,10 +4454,21 @@ html.pf-page-leave body {
 #lesson-content.is-flash,
 #quiz-container.is-flash,
 #quiz-actions.is-flash,
-#playground.is-flash {
+#playground.is-flash,
+.resume-banner.is-flash,
+.sticky-resume.is-flash {
   animation: moduleListFlash 0.9s ease;
   box-shadow: 0 0 0 2px rgba(226, 193, 90, 0.4);
   border-radius: var(--radius-md, 10px);
+}
+
+.resume-banner.is-flash {
+  outline: 2px solid rgba(226, 193, 90, 0.55);
+  outline-offset: 3px;
+}
+
+.sticky-resume.is-flash {
+  transform: translateY(-2px) scale(1.02);
 }
 
 .heading-anchor {
@@ -4572,6 +4594,8 @@ h3.has-heading-anchor:focus-within .heading-anchor,
   #quiz-container.is-flash,
   #quiz-actions.is-flash,
   #playground.is-flash,
+  .resume-banner.is-flash,
+  .sticky-resume.is-flash,
   .heading-anchor,
   .shortcuts-whisper,
   .code-button.is-copied {
