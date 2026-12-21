@@ -1078,3 +1078,30 @@ Remote main had advanced (accounts API, Support, shared `site.js` header, promo 
 
 **Route risk:** Low — additive chrome; existing hrefs preserved.
 
+---
+
+### 2026-12-21 — Weekly audit + UX modernization (ux59)
+
+**Routes:** 0 errors / 0 warnings (`python3 scripts/audit_routes.py`).
+**Curriculum:** lint passed (`python3 scripts/curriculum_lint.py`).
+
+**Findings**
+1. Merge hazard confirmed again: weekly UX chrome was absent on `main` after later content merges — restored from `cursor/site-maintenance-and-ui-ux-1214` (ux58 tip `e8a684e`).
+2. Maintenance stamp and privacy “Last reviewed” were still **14 December 2026**.
+3. Late-December Mondays/afternoons/evenings and the shortest day lacked seasonal resume tone; Home and course hubs scrolled to the top on return; Teams lacked a go-chord; course matcher forgot the last pick; year-end learning lacked a soft wrap-up cue; hero brand and path nodes needed lighter motion polish.
+
+**Changes**
+- Restored ux58 chrome, then refreshed maintenance stamp to **21 December 2026**; privacy reviewed same day (LICENSE already 2026).
+- Late-December **Monday / afternoon / evening**, **Shortest-day focus**, Closing December afternoon/evening, and Year-end afternoon/evening resume greetings.
+- Scroll memory for **Home** and **course hubs** (`*-course.html`); go-chord **`g b`** Teams; matcher pick **persists for the browser tab** with a restore cue.
+- Once-per-tab **year-wrap** toast when learners have completions in late December.
+- Soft brand-mark sheen (reduced-motion safe) and path-node hover lift; learner-facing markdown footers refreshed to **December 2026**.
+- Cache `?v=ux59`.
+
+**Files touched**
+- `docs/site.js`, `docs/styles.css`, `docs/privacy.html`, `docs/*.html` (cache), `docs/AUDIT-LOG.md`, root markdown footers
+
+**Revert tip:** restore `docs/site.js`, `docs/styles.css`, and listed HTML from the pre-ux59 commit on this branch.
+
+**Route risk:** Low — additive chrome; existing hrefs preserved.
+

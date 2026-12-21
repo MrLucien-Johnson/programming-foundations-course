@@ -4446,9 +4446,60 @@ html.pf-page-leave body {
 
 #course-tile-filter.is-restored-filter,
 #help-filter.is-restored-filter,
-#tutorial-filter.is-restored-filter {
+#tutorial-filter.is-restored-filter,
+.matcher-btn.is-restored-pick {
   box-shadow: 0 0 0 3px rgba(226, 193, 90, 0.28);
   border-color: rgba(184, 146, 46, 0.55);
+}
+
+.matcher-btn.is-restored-pick {
+  animation: moduleListFlash 0.9s ease;
+}
+
+.hero-bleed .brand-mark {
+  background-image: linear-gradient(
+    105deg,
+    var(--gold-light) 0%,
+    var(--gold-light) 40%,
+    #fff6d6 50%,
+    var(--gold-light) 60%,
+    var(--gold-light) 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: brandMarkSheen 7.5s ease-in-out infinite;
+}
+
+@keyframes brandMarkSheen {
+  0%,
+  68%,
+  100% {
+    background-position: 100% 50%;
+  }
+  78%,
+  88% {
+    background-position: 0% 50%;
+  }
+}
+
+a.path-node,
+button.path-node,
+.path-node {
+  transition: transform 0.22s ease;
+}
+
+a.path-node:hover,
+a.path-node:focus-visible,
+button.path-node:hover,
+button.path-node:focus-visible {
+  transform: translateY(-2px);
+}
+
+.path-node.is-active .path-node-circle,
+.path-node.is-complete .path-node-circle {
+  box-shadow: 0 0 0 3px rgba(226, 193, 90, 0.28);
 }
 
 #lesson-content.is-flash,
@@ -4598,9 +4649,21 @@ h3.has-heading-anchor:focus-within .heading-anchor,
   .sticky-resume.is-flash,
   .heading-anchor,
   .shortcuts-whisper,
-  .code-button.is-copied {
+  .code-button.is-copied,
+  .hero-bleed .brand-mark,
+  .matcher-btn.is-restored-pick,
+  a.path-node,
+  button.path-node,
+  .path-node {
     transition: none !important;
     animation: none !important;
+  }
+
+  .hero-bleed .brand-mark {
+    color: var(--gold-light);
+    background-image: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
   }
 
   html.pf-go-armed body::after {

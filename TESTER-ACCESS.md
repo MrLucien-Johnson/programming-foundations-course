@@ -257,5 +257,5 @@ If you found the course helpful, we'd love a testimonial!
 
 ---
 
-*Last updated: November 2026 | Version: 1.1*
+*Last updated: December 2026 | Version: 1.1*
 

@@ -54,5 +54,5 @@
 
 ---
 
-*Last updated: November 2026*
+*Last updated: December 2026*
 

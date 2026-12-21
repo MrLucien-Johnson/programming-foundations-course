@@ -63,7 +63,7 @@
 
   /** Site maintenance stamp — keep year and month current on each audit. */
   const SITE_YEAR = 2026;
-  const SITE_MAINTAINED_LABEL = "14 December 2026";
+  const SITE_MAINTAINED_LABEL = "21 December 2026";
 
   /** Recommended path catalog per persona — used to seed org assignments. */
   const PERSONA_PATHS = {
@@ -1803,10 +1803,19 @@
       const closingDecember = month === 11 && dayOfMonth >= 23 && dayOfMonth <= 27;
       const yearEndStretch = month === 11 && dayOfMonth >= 28; // final days of December
       const januaryHorizon = month === 11 && dayOfMonth >= 29; // final December days toward January
+      const shortestDay = month === 11 && dayOfMonth === 21; // winter solstice (N. hemisphere)
       if (yearEndStretch && hour < 12) return "Year-end stretch";
+      if (yearEndStretch && hour >= 12 && hour < 17) return "Year-end afternoon pace";
+      if (yearEndStretch && hour >= 17) return "Year-end evening settle";
       if (januaryHorizon && hour >= 12 && hour < 17) return "January on the horizon";
       if (closingDecember && hour < 12) return "Closing December strong";
+      if (closingDecember && hour >= 12 && hour < 17) return "Closing December afternoon";
+      if (closingDecember && hour >= 17) return "Closing December evening";
+      if (shortestDay && hour < 12) return "Shortest-day focus";
+      if (lateDecember && weekday === 1 && hour < 12) return "Late-December Monday";
       if (lateDecember && hour < 12) return "Late-December focus";
+      if (lateDecember && hour >= 12 && hour < 17) return "Late-December afternoon focus";
+      if (lateDecember && hour >= 17) return "Late-December evening settle";
       if (midDecember && weekday === 1 && hour < 12) return "Mid-December Monday";
       if (midDecember && hour < 12) return "Mid-December pace";
       if (midDecember && hour >= 12 && hour < 17) return "Mid-December afternoon focus";
@@ -2504,7 +2513,7 @@
         <ul class="shortcut-sheet__list">
           <li><kbd>?</kbd> <span>Show or hide this help</span></li>
           <li><kbd>/</kbd> <span>Jump to page search or filter</span></li>
-          <li><kbd>g</kbd> then <kbd>h</kbd> / <kbd>c</kbd> / <kbd>s</kbd> / <kbd>a</kbd> / <kbd>t</kbd> / <kbd>e</kbd> / <kbd>r</kbd> / <kbd>p</kbd> / <kbd>d</kbd> / <kbd>z</kbd> / <kbd>v</kbd> / <kbd>u</kbd> <span>Go Home / Courses / Start Here / Account / Tutorials / Help / Resume / Privacy / Standards / Certificate / Verify / Support</span></li>
+          <li><kbd>g</kbd> then <kbd>h</kbd> / <kbd>c</kbd> / <kbd>s</kbd> / <kbd>a</kbd> / <kbd>t</kbd> / <kbd>e</kbd> / <kbd>r</kbd> / <kbd>p</kbd> / <kbd>d</kbd> / <kbd>z</kbd> / <kbd>v</kbd> / <kbd>u</kbd> / <kbd>b</kbd> <span>Go Home / Courses / Start Here / Account / Tutorials / Help / Resume / Privacy / Standards / Certificate / Verify / Support / Teams</span></li>
           <li><kbd>g</kbd> then <kbd>g</kbd> <span>Jump to top of page</span></li>
           <li><kbd>[</kbd> / <kbd>]</kbd> <span>Previous / next lesson</span></li>
           <li><kbd>n</kbd> <span>Open the “Up next” module</span></li>
@@ -3220,6 +3229,26 @@
     const path = (window.location.pathname || "").toLowerCase();
     if (!path.endsWith("promo.html")) return;
     mountPageScrollMemory("pf-promo-scroll", { minY: 120 });
+  };
+
+  /** Remember Home scroll so returning from a course feels continuous. */
+  const mountHomeScrollMemory = () => {
+    const path = (window.location.pathname || "").toLowerCase();
+    const onHome =
+      path.endsWith("index.html") ||
+      path.endsWith("/") ||
+      /\/docs\/?$/.test(path);
+    if (!onHome) return;
+    if (!document.querySelector(".page-home, #playground, #course-matcher")) return;
+    mountPageScrollMemory("pf-home-scroll", { minY: 180 });
+  };
+
+  /** Remember individual course-hub scroll (Python, C#, cloud hubs, etc.). */
+  const mountCourseHubScrollMemory = () => {
+    const path = (window.location.pathname || "").toLowerCase();
+    const file = path.split("/").pop() || "";
+    if (!file.endsWith("-course.html")) return;
+    mountPageScrollMemory(`pf-course-hub-scroll:${file}`, { minY: 140 });
   };
 
   /** Press “w” to jump to the resume banner (where you left off). */
@@ -4149,6 +4178,7 @@
       z: "certificate.html",
       v: "verify.html",
       u: "support.html",
+      b: "teams.html",
     };
     const resumeHref = () => {
       const last = getLastLesson();
@@ -4412,15 +4442,23 @@
     });
   };
 
-  /** Soft selected state on course matcher buttons. */
+  /** Soft selected state on course matcher buttons + tab-session pick memory. */
   const wireMatcherFeel = () => {
     const root = document.getElementById("matcher-widget");
     if (!root || root.dataset.pfFeel === "1") return;
     root.dataset.pfFeel = "1";
+    const storageKey = "pf-matcher-pick";
     root.querySelectorAll(".matcher-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         root.querySelectorAll(".matcher-btn").forEach((b) => b.classList.remove("is-selected"));
         btn.classList.add("is-selected");
+        const pick = btn.dataset.pick || "";
+        try {
+          if (pick) sessionStorage.setItem(storageKey, pick);
+          else sessionStorage.removeItem(storageKey);
+        } catch {
+          /* private mode */
+        }
         const result = document.getElementById("matcher-result");
         if (result) {
           result.classList.remove("is-revealed");
@@ -4429,6 +4467,47 @@
         }
       });
     });
+    try {
+      const saved = sessionStorage.getItem(storageKey) || "";
+      if (!saved) return;
+      const match = root.querySelector(`.matcher-btn[data-pick="${saved}"]`);
+      if (!match || match.classList.contains("is-selected")) return;
+      match.classList.add("is-restored-pick");
+      window.setTimeout(() => match.classList.remove("is-restored-pick"), 1200);
+      window.setTimeout(() => match.click(), 80);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  /** Once-per-tab late-December nudge celebrating lessons completed this year. */
+  const mountYearWrapNudge = () => {
+    if (document.documentElement.dataset.pfYearWrap === "1") return;
+    document.documentElement.dataset.pfYearWrap = "1";
+    const now = new Date();
+    if (now.getMonth() !== 11 || now.getDate() < 16) return;
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem("pf-year-wrap-nudge") === "1";
+    } catch {
+      seen = true;
+    }
+    if (seen) return;
+    const completions = getCompletions();
+    const count = Array.isArray(completions) ? completions.length : 0;
+    if (count < 1) return;
+    try {
+      sessionStorage.setItem("pf-year-wrap-nudge", "1");
+    } catch {
+      /* private mode */
+    }
+    const label =
+      count === 1
+        ? "1 lesson marked complete this year — keep the streak going."
+        : `${count} lessons marked complete this year — strong finish.`;
+    window.setTimeout(() => {
+      showToast(label, { tone: "success" });
+    }, 1400);
   };
 
   /** Soft press feedback on primary interactive controls. */
@@ -4561,6 +4640,9 @@
     run("verifyScroll", mountVerifyScrollMemory);
     run("teamsScroll", mountTeamsScrollMemory);
     run("promoScroll", mountPromoScrollMemory);
+    run("homeScroll", mountHomeScrollMemory);
+    run("courseHubScroll", mountCourseHubScrollMemory);
+    run("yearWrap", mountYearWrapNudge);
     run("resumeKey", wireResumeHotkey);
     run("quizScroll", mountQuizScrollMemory);
     run("helpFilterPersist", wireHelpFilterPersist);
@@ -4710,6 +4792,9 @@
     mountVerifyScrollMemory,
     mountTeamsScrollMemory,
     mountPromoScrollMemory,
+    mountHomeScrollMemory,
+    mountCourseHubScrollMemory,
+    mountYearWrapNudge,
     wireResumeHotkey,
     mountPageScrollMemory,
     enhanceSharedCodeBlocks,
