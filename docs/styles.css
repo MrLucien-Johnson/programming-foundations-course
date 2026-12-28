@@ -3467,7 +3467,7 @@ a.btn.is-disabled {
   left: 18px;
   bottom: 18px;
   z-index: 235;
-  max-width: min(70vw, 280px);
+  max-width: min(72vw, 320px);
   padding: 10px 14px;
   border-radius: 999px;
   border: 1px solid rgba(226, 193, 90, 0.45);
@@ -4447,9 +4447,41 @@ html.pf-page-leave body {
 #course-tile-filter.is-restored-filter,
 #help-filter.is-restored-filter,
 #tutorial-filter.is-restored-filter,
+#course-tile-filter.is-cleared-filter,
+#help-filter.is-cleared-filter,
+#tutorial-filter.is-cleared-filter,
 .matcher-btn.is-restored-pick {
   box-shadow: 0 0 0 3px rgba(226, 193, 90, 0.28);
   border-color: rgba(184, 146, 46, 0.55);
+}
+
+#course-tile-filter.is-cleared-filter,
+#help-filter.is-cleared-filter,
+#tutorial-filter.is-cleared-filter {
+  animation: moduleListFlash 0.7s ease;
+}
+
+.scroll-restore-whisper {
+  position: fixed;
+  left: 50%;
+  bottom: 1.35rem;
+  transform: translateX(-50%) translateY(8px);
+  z-index: 70;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(28, 24, 18, 0.92);
+  color: var(--paper-lift, #f7f1e4);
+  font-size: 0.82rem;
+  letter-spacing: 0.01em;
+  box-shadow: 0 10px 28px rgba(20, 16, 10, 0.28);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.scroll-restore-whisper.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }
 
 .matcher-btn.is-restored-pick {
@@ -4649,14 +4681,22 @@ h3.has-heading-anchor:focus-within .heading-anchor,
   .sticky-resume.is-flash,
   .heading-anchor,
   .shortcuts-whisper,
+  .scroll-restore-whisper,
   .code-button.is-copied,
   .hero-bleed .brand-mark,
   .matcher-btn.is-restored-pick,
+  #course-tile-filter.is-cleared-filter,
+  #help-filter.is-cleared-filter,
+  #tutorial-filter.is-cleared-filter,
   a.path-node,
   button.path-node,
   .path-node {
     transition: none !important;
     animation: none !important;
+  }
+
+  .scroll-restore-whisper {
+    display: none !important;
   }
 
   .hero-bleed .brand-mark {
@@ -4688,6 +4728,7 @@ h3.has-heading-anchor:focus-within .heading-anchor,
   .lesson-outline__toggle,
   .heading-anchor,
   .shortcuts-whisper,
+  .scroll-restore-whisper,
   html.pf-go-armed body::after {
     display: none !important;
   }

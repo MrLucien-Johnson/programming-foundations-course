@@ -63,7 +63,7 @@
 
   /** Site maintenance stamp — keep year and month current on each audit. */
   const SITE_YEAR = 2026;
-  const SITE_MAINTAINED_LABEL = "21 December 2026";
+  const SITE_MAINTAINED_LABEL = "28 December 2026";
 
   /** Recommended path catalog per persona — used to seed org assignments. */
   const PERSONA_PATHS = {
@@ -1803,7 +1803,14 @@
       const closingDecember = month === 11 && dayOfMonth >= 23 && dayOfMonth <= 27;
       const yearEndStretch = month === 11 && dayOfMonth >= 28; // final days of December
       const januaryHorizon = month === 11 && dayOfMonth >= 29; // final December days toward January
+      const newYearsEve = month === 11 && dayOfMonth === 31;
+      const earlyJanuary = month === 0 && dayOfMonth <= 7; // first week of January
+      const midJanuary = month === 0 && dayOfMonth >= 8 && dayOfMonth <= 15;
       const shortestDay = month === 11 && dayOfMonth === 21; // winter solstice (N. hemisphere)
+      if (newYearsEve && hour < 12) return "New Year's Eve focus";
+      if (newYearsEve && hour >= 12 && hour < 17) return "New Year's Eve afternoon";
+      if (newYearsEve && hour >= 17) return "New Year's Eve settle";
+      if (yearEndStretch && weekday === 1 && hour < 12) return "Year-end Monday";
       if (yearEndStretch && hour < 12) return "Year-end stretch";
       if (yearEndStretch && hour >= 12 && hour < 17) return "Year-end afternoon pace";
       if (yearEndStretch && hour >= 17) return "Year-end evening settle";
@@ -1823,6 +1830,11 @@
       if (earlyDecember && hour < 12) return "Fresh December start";
       if (earlyDecember && hour >= 12 && hour < 17) return "December afternoon focus";
       if (earlyDecember && hour >= 17) return "December evening settle";
+      if (earlyJanuary && weekday === 1 && hour < 12) return "Fresh January Monday";
+      if (earlyJanuary && hour < 12) return "Fresh January start";
+      if (earlyJanuary && hour >= 12 && hour < 17) return "January afternoon focus";
+      if (earlyJanuary && hour >= 17) return "January evening settle";
+      if (midJanuary && hour < 12) return "Mid-January pace";
       if (novemberWrap && hour < 12) return "November wrap-up";
       if (decemberHorizon && hour < 12) return "December on the horizon";
       if (earlyNovember && hour < 12) return "Fresh November start";
@@ -1834,6 +1846,7 @@
       if (lateMonth && hour < 12) return "Late-month push";
       if (closingOctober && hour < 12) return "Closing October strong";
       if (monthEnd && hour < 12) return "Month-end stretch";
+      if (month === 0 && hour < 12) return "Steady January pace"; // January
       if (month === 11 && hour < 12) return "Steady December pace"; // December
       if (month === 10 && hour < 12) return "Steady November pace"; // November
       if (month === 9 && hour < 12) return "Crisp autumn focus"; // October
@@ -2513,7 +2526,7 @@
         <ul class="shortcut-sheet__list">
           <li><kbd>?</kbd> <span>Show or hide this help</span></li>
           <li><kbd>/</kbd> <span>Jump to page search or filter</span></li>
-          <li><kbd>g</kbd> then <kbd>h</kbd> / <kbd>c</kbd> / <kbd>s</kbd> / <kbd>a</kbd> / <kbd>t</kbd> / <kbd>e</kbd> / <kbd>r</kbd> / <kbd>p</kbd> / <kbd>d</kbd> / <kbd>z</kbd> / <kbd>v</kbd> / <kbd>u</kbd> / <kbd>b</kbd> <span>Go Home / Courses / Start Here / Account / Tutorials / Help / Resume / Privacy / Standards / Certificate / Verify / Support / Teams</span></li>
+          <li><kbd>g</kbd> then <kbd>h</kbd> / <kbd>c</kbd> / <kbd>s</kbd> / <kbd>a</kbd> / <kbd>t</kbd> / <kbd>e</kbd> / <kbd>r</kbd> / <kbd>p</kbd> / <kbd>d</kbd> / <kbd>z</kbd> / <kbd>v</kbd> / <kbd>u</kbd> / <kbd>b</kbd> / <kbd>o</kbd> <span>Go Home / Courses / Start Here / Account / Tutorials / Help / Resume / Privacy / Standards / Certificate / Verify / Support / Teams / Promo</span></li>
           <li><kbd>g</kbd> then <kbd>g</kbd> <span>Jump to top of page</span></li>
           <li><kbd>[</kbd> / <kbd>]</kbd> <span>Previous / next lesson</span></li>
           <li><kbd>n</kbd> <span>Open the “Up next” module</span></li>
@@ -2532,7 +2545,7 @@
           <li><kbd>u</kbd> <span>Next unanswered quiz question</span></li>
           <li><kbd>b</kbd> <span>Back to top</span></li>
           <li><kbd>Ctrl</kbd> + <kbd>Enter</kbd> <span>Run playground (home)</span></li>
-          <li><kbd>Esc</kbd> <span>Close dialogs, toast, go-chord, and this sheet</span></li>
+          <li><kbd>Esc</kbd> <span>Close dialogs, toast, go-chord, this sheet, or clear an active filter</span></li>
         </ul>
         <p class="note">Shortcuts skip when you are typing in a field.</p>
       </div>`;
@@ -2580,9 +2593,13 @@
         return;
       }
       const href = primary.getAttribute("href") || "";
-      const label =
+      const full =
         banner.querySelector(".resume-banner-copy strong")?.textContent?.trim() || "Continue learning";
+      // Sticky chip is narrow — prefer the action after the greeting dash.
+      const dash = full.lastIndexOf(" — ");
+      const label = dash > 0 ? full.slice(dash + 3).trim() || full : full;
       chip.href = href;
+      chip.title = full;
       chip.textContent = label;
       const rect = banner.getBoundingClientRect();
       const outOfView = rect.bottom < 8;
@@ -3142,10 +3159,83 @@
       restored = true;
       window.requestAnimationFrame(() => {
         window.scrollTo({ top: saved.y, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+        whisperScrollRestore();
       });
     };
     window.setTimeout(tryRestore, 120);
     window.setTimeout(tryRestore, 500);
+  };
+
+  /** Soft once-per-tab cue when scroll memory puts the learner back mid-page. */
+  const whisperScrollRestore = () => {
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem("pf-scroll-restore-whisper") === "1";
+    } catch {
+      seen = true;
+    }
+    if (seen) return;
+    try {
+      sessionStorage.setItem("pf-scroll-restore-whisper", "1");
+    } catch {
+      /* private mode */
+    }
+    if (prefersReducedMotion()) {
+      window.setTimeout(() => showToast("Restored your place", { tone: "info" }), 0);
+      return;
+    }
+    let el = document.getElementById("pf-scroll-restore-whisper");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "pf-scroll-restore-whisper";
+      el.className = "scroll-restore-whisper";
+      el.setAttribute("role", "status");
+      el.textContent = "Restored your place";
+      document.body.appendChild(el);
+    }
+    el.classList.remove("is-visible");
+    void el.offsetWidth;
+    el.classList.add("is-visible");
+    window.setTimeout(() => el.classList.remove("is-visible"), 1600);
+  };
+
+  /** Esc clears an active page filter when no dialog is open. */
+  const wireFilterEscapeClear = () => {
+    if (document.documentElement.dataset.pfFilterEsc === "1") return;
+    document.documentElement.dataset.pfFilterEsc = "1";
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const sheet = document.getElementById("pf-shortcut-sheet");
+      if (sheet && !sheet.hidden) return;
+      if (document.documentElement.classList.contains("pf-go-armed")) return;
+      if (document.body.classList.contains("is-focus-mode")) return;
+      const toast = document.getElementById("pf-toast");
+      if (toast && toast.classList.contains("is-visible")) return;
+      const filters = [
+        document.getElementById("course-tile-filter"),
+        document.getElementById("help-filter"),
+        document.getElementById("tutorial-filter"),
+      ].filter(Boolean);
+      const active = filters.find((input) => (input.value || "").trim());
+      if (!active) return;
+      event.preventDefault();
+      active.value = "";
+      active.dispatchEvent(new Event("input", { bubbles: true }));
+      active.classList.add("is-cleared-filter");
+      window.setTimeout(() => active.classList.remove("is-cleared-filter"), 700);
+      // Defer toast so the same Escape keystroke cannot dismiss it immediately.
+      window.setTimeout(() => {
+        try {
+          showToast("Filter cleared", { tone: "info" });
+        } catch {
+          /* ignore */
+        }
+      }, 0);
+      if (!isTypingTarget(document.activeElement)) {
+        active.focus({ preventScroll: true });
+      }
+    });
   };
 
   /** Remember Courses page scroll so returning to the hub feels continuous. */
@@ -4179,6 +4269,7 @@
       v: "verify.html",
       u: "support.html",
       b: "teams.html",
+      o: "promo.html",
     };
     const resumeHref = () => {
       const last = getLastLesson();
@@ -4501,10 +4592,20 @@
     } catch {
       /* private mode */
     }
-    const label =
+    const day = now.getDate();
+    const daysLeft = Math.max(0, 31 - day);
+    let label =
       count === 1
         ? "1 lesson marked complete this year — keep the streak going."
         : `${count} lessons marked complete this year — strong finish.`;
+    if (day >= 28) {
+      label =
+        daysLeft === 0
+          ? `${count} lesson${count === 1 ? "" : "s"} complete — close the year strong.`
+          : daysLeft === 1
+            ? `${count} lesson${count === 1 ? "" : "s"} complete — 1 day left in ${SITE_YEAR}.`
+            : `${count} lesson${count === 1 ? "" : "s"} complete — ${daysLeft} days left in ${SITE_YEAR}.`;
+    }
     window.setTimeout(() => {
       showToast(label, { tone: "success" });
     }, 1400);
@@ -4643,6 +4744,7 @@
     run("homeScroll", mountHomeScrollMemory);
     run("courseHubScroll", mountCourseHubScrollMemory);
     run("yearWrap", mountYearWrapNudge);
+    run("filterEsc", wireFilterEscapeClear);
     run("resumeKey", wireResumeHotkey);
     run("quizScroll", mountQuizScrollMemory);
     run("helpFilterPersist", wireHelpFilterPersist);

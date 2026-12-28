@@ -1105,3 +1105,31 @@ Remote main had advanced (accounts API, Support, shared `site.js` header, promo 
 
 **Route risk:** Low — additive chrome; existing hrefs preserved.
 
+---
+
+### 2026-12-28 — Weekly audit + UX modernization (ux60)
+
+**Routes:** 0 errors / 0 warnings (`python3 scripts/audit_routes.py`).
+**Curriculum:** lint passed (`python3 scripts/curriculum_lint.py`).
+
+**Findings**
+1. Merge hazard confirmed again: weekly UX chrome was absent on `main` after later content merges — restored from `cursor/site-maintenance-and-ui-ux-1221` (ux59 tip `27f47fb`).
+2. Maintenance stamp and privacy “Last reviewed” were still **21 December 2026**.
+3. Year-end Mondays / New Year’s Eve / early January lacked seasonal resume tone; active filters needed a keyboard clear; scroll memory restored silently; Promo lacked a go-chord; year-wrap toast ignored days left in December.
+
+**Changes**
+- Restored ux59 chrome, then refreshed maintenance stamp to **28 December 2026**; privacy reviewed same day (LICENSE already 2026).
+- **Year-end Monday**, New Year’s Eve (morning/afternoon/evening), and **Fresh / Mid / Steady January** resume greetings.
+- **Esc** clears an active Courses/Help/Tutorials filter (when no sheet/toast/focus-mode is open) with a brief flash + toast.
+- Once-per-tab **“Restored your place”** whisper after scroll memory restores mid-page (toast fallback under reduced motion).
+- Go-chord **`g o`** Promo; year-wrap toast adds **days left in 2026** from 28 December onward.
+- Sticky resume chip uses the short action label (full greeting in `title`) so long seasonal greetings no longer clip mid-word.
+- Cache `?v=ux60`; PLACEHOLDERS + Notion-Hub footer refreshed.
+
+**Files touched**
+- `docs/site.js`, `docs/styles.css`, `docs/privacy.html`, `docs/*.html` (cache), `docs/AUDIT-LOG.md`, `PLACEHOLDERS-TO-FILL.md`, `Notion-Hub/README.md`
+
+**Revert tip:** restore `docs/site.js`, `docs/styles.css`, and listed HTML from the pre-ux60 commit on this branch.
+
+**Route risk:** Low — additive chrome; existing hrefs preserved.
+
